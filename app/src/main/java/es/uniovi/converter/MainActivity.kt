@@ -1,17 +1,19 @@
 package es.uniovi.converter
 
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.EditText
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
-    // Ratio de conversión (de momento fijo)
     var euroToDollar: Double = 1.16
-    // Referencias a los campos de texto (se inicializan en onCreate)
     lateinit var editTextEuros: EditText
     lateinit var editTextDollars: EditText
 
@@ -26,14 +28,35 @@ class MainActivity : AppCompatActivity() {
         }
         editTextEuros = findViewById(R.id.editTextEuros)
         editTextDollars = findViewById(R.id.editTextDollars)
+        fetchExchangeRate()   // 4.4: ahora con Retrofit y corutinas
     }
 
-    // Se llama cuando el usuario pulsa el botón "To Dollars"
+    private fun fetchExchangeRate() {
+        lifecycleScope.launch {
+            try {
+                val response = RetrofitClient.api.convert("EUR", "USD", 1.0)
+                val exchangeRateResponse = response.body()
+                if (!response.isSuccessful || exchangeRateResponse == null) {
+                    Log.e("MainActivity", "Error al obtener el cambio: ${response.code()}")
+                    return@launch
+                }
+                euroToDollar = exchangeRateResponse.rates.USD
+                Toast.makeText(
+                    this@MainActivity,
+                    "Cambio actualizado: $euroToDollar",
+                    Toast.LENGTH_SHORT
+                ).show()
+                Log.d("MainActivity", "Cambio actualizado: $euroToDollar")
+            } catch (e: Exception) {
+                Log.e("MainActivity", "Excepción al obtener el cambio", e)
+            }
+        }
+    }
+
     fun onClickToDollars(view: View) {
         convert(editTextEuros, editTextDollars, euroToDollar)
     }
 
-    // Se llama cuando el usuario pulsa el botón "To Euros"
     fun onClickToEuros(view: View) {
         convert(editTextDollars, editTextEuros, 1 / euroToDollar)
     }
