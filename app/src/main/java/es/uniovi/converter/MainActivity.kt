@@ -1,21 +1,20 @@
 package es.uniovi.converter
 
 import android.os.Bundle
-import android.util.Log
 import android.view.View
 import android.widget.EditText
-import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
-    var euroToDollar: Double = 1.16
     lateinit var editTextEuros: EditText
     lateinit var editTextDollars: EditText
+
+    // Crea o recupera el ViewModel asociado a esta Activity
+    private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,37 +27,17 @@ class MainActivity : AppCompatActivity() {
         }
         editTextEuros = findViewById(R.id.editTextEuros)
         editTextDollars = findViewById(R.id.editTextDollars)
-        fetchExchangeRate()   // 4.4: ahora con Retrofit y corutinas
-    }
-
-    private fun fetchExchangeRate() {
-        lifecycleScope.launch {
-            try {
-                val response = RetrofitClient.api.convert("EUR", "USD", 1.0)
-                val exchangeRateResponse = response.body()
-                if (!response.isSuccessful || exchangeRateResponse == null) {
-                    Log.e("MainActivity", "Error al obtener el cambio: ${response.code()}")
-                    return@launch
-                }
-                euroToDollar = exchangeRateResponse.rates.USD
-                Toast.makeText(
-                    this@MainActivity,
-                    "Cambio actualizado: $euroToDollar",
-                    Toast.LENGTH_SHORT
-                ).show()
-                Log.d("MainActivity", "Cambio actualizado: $euroToDollar")
-            } catch (e: Exception) {
-                Log.e("MainActivity", "Excepción al obtener el cambio", e)
-            }
-        }
+        viewModel.fetchExchangeRate()
     }
 
     fun onClickToDollars(view: View) {
-        convert(editTextEuros, editTextDollars, euroToDollar)
+        val factor = viewModel.euroToDollar
+        convert(editTextEuros, editTextDollars, factor)
     }
 
     fun onClickToEuros(view: View) {
-        convert(editTextDollars, editTextEuros, 1 / euroToDollar)
+        val factor = 1 / viewModel.euroToDollar
+        convert(editTextDollars, editTextEuros, factor)
     }
 
     private fun convert(source: EditText, destination: EditText, factor: Double) {

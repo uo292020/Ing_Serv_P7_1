@@ -1,0 +1,35 @@
+package es.uniovi.converter
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
+
+class MainViewModel : ViewModel() {
+    // La tasa de cambio vive ahora en el ViewModel, no en la Activity
+    var euroToDollar: Double = 1.16
+    var yaDescargado: Boolean = false // Para evitar múltiples descargas
+
+    init {
+        Log.d("MainViewModel", "ViewModel created! Fetching data...")
+    }
+
+    fun fetchExchangeRate() {
+        if (yaDescargado) return
+        viewModelScope.launch {
+            try {
+                val response = RetrofitClient.api.convert("EUR", "USD", 1.0)
+                val exchangeRateResponse = response.body()
+                if (!response.isSuccessful || exchangeRateResponse == null) {
+                    Log.e("MainViewModel", "Error al obtener el cambio: ${response.code()}")
+                    return@launch
+                }
+                euroToDollar = exchangeRateResponse.rates.USD
+                yaDescargado = true
+                Log.d("MainViewModel", "Cambio actualizado: $euroToDollar")
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Excepción al obtener el cambio: $e", e)
+            }
+        }
+    }
+}
